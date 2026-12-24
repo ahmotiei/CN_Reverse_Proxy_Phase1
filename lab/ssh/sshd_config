@@ -1,0 +1,11 @@
+Port 22
+HostKey /var/lib/lab-ssh/host_ed25519
+AuthorizedKeysFile /etc/ssh/lab/authorized_keys
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin no
+AllowUsers lab
+DisableForwarding yes

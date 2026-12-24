@@ -1,0 +1,33 @@
+{
+  "upstreams": {
+    "front-a": ["frontend-a:3000"],
+    "front-b": ["frontend-b:3000"],
+    "fronts": ["frontend-a:3000", "frontend-b:3000"],
+    "api": ["api:3000"],
+    "ssh": ["ssh-backend:22"]
+  },
+  "rate_limit": {"requests": 100, "window_seconds": 60},
+  "http": [
+    {
+      "listen": ":8080",
+      "hosts": [
+        {
+          "names": ["portal.test", "proxy", "localhost", "127.0.0.1"],
+          "routes": [
+            {"prefix": "/website", "upstream": "fronts"},
+            {"prefix": "/other", "upstream": "front-b"},
+            {"prefix": "/api/echo", "methods": ["POST"], "upstream": "api"},
+            {"prefix": "/api/echo", "upstream": "front-a"},
+            {"prefix": "/api", "upstream": "api"},
+            {"prefix": "/", "upstream": "front-a"}
+          ]
+        },
+        {
+          "names": ["mirror.test"],
+          "routes": [{"prefix": "/", "upstream": "front-b"}]
+        }
+      ]
+    }
+  ],
+  "tcp": [{"listen": ":2222", "upstream": "ssh"}]
+}

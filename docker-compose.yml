@@ -1,0 +1,85 @@
+services:
+  proxy:
+    build:
+      context: .
+      target: proxy
+    ports:
+      - "127.0.0.1:${HTTP_HOST_PORT:-18080}:${HTTP_CONTAINER_PORT:-8080}"
+      - "127.0.0.1:${SSH_HOST_PORT:-2222}:${SSH_CONTAINER_PORT:-2222}"
+    volumes:
+      - ./config:/etc/reverse-proxy:ro
+      - proxy-logs:/logs
+    networks:
+      clients:
+        aliases:
+          - portal.test
+          - mirror.test
+      upstreams: {}
+
+  frontend-a:
+    build: &backend-build
+      context: .
+      target: backend
+    image: phase1-backend:local
+    environment:
+      BACKEND_NAME: frontend-a
+    networks: [upstreams]
+
+  frontend-b:
+    build: *backend-build
+    image: phase1-backend:local
+    environment:
+      BACKEND_NAME: frontend-b
+    networks: [upstreams]
+
+  api:
+    build: *backend-build
+    image: phase1-backend:local
+    environment:
+      BACKEND_NAME: api
+    networks: [upstreams]
+
+  ssh-backend:
+    build: ./lab/ssh
+    hostname: ssh-backend
+    volumes:
+      - ssh-host:/var/lib/lab-ssh
+      - ssh-client:/lab-keys
+    healthcheck:
+      test: ["CMD-SHELL", "ssh-keyscan -T 2 127.0.0.1 >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks: [upstreams]
+
+  client-a:
+    build: &client-build
+      context: ./lab
+      dockerfile: Dockerfile.client
+    image: phase1-client:local
+    depends_on:
+      ssh-backend:
+        condition: service_healthy
+    volumes:
+      - ssh-client:/lab-keys:ro
+    networks: [clients]
+
+  client-b:
+    build: *client-build
+    image: phase1-client:local
+    depends_on:
+      ssh-backend:
+        condition: service_healthy
+    volumes:
+      - ssh-client:/lab-keys:ro
+    networks: [clients]
+
+networks:
+  clients: {}
+  upstreams:
+    internal: true
+
+volumes:
+  proxy-logs: {}
+  ssh-host: {}
+  ssh-client: {}
